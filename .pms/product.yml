@@ -1,3 +1,9 @@
+dev_server:
+  runtime: local
+  start_command: npm run dev
+  port: 3000
+  env_file: .env.local
+  health_check: /api/health
 name: English center management
 summary: |-
   "EduFlow" — multi-branch English center chain management SaaS
@@ -28,27 +34,16 @@ summary: |-
     - Zalo OA integration (not SMS) for parent comms
     - Revenue reports must export to Misa/Bravo format the accountant already
     uses
-status: discovery
+status: Initiation
 owner: harrynggg
 github_repo: harrynggg/english-center-management
-
 labels:
   ai: []
   human: []
-  priority: [P0, P1, P2]
-
-# dev_server:
-#   runtime: local              # or "docker"
-#   start_command: npm run dev
-#   port: 3000
-#   env_file: .env
-#   health_check: /api/health
-#   public_url: https://<host>.<tailnet>.ts.net
-#   funnel:
-#     provider: tailscale
-#     port: 3000
-#     bg: true
-
+  priority:
+    - P0
+    - P1
+    - P2
 testing:
   max_iterations: 3
   strict: false
@@ -56,7 +51,95 @@ testing:
     enabled: true
     auto_sync: true
     sync_on_close: true
-  # e2e:
-  #   framework: playwright
-  #   config_file: playwright.config.ts
-  #   base_url: http://localhost:3000
+template: full-cycle
+phases:
+  - name: Initiation
+    tasks:
+      - label: Product Requirements Document (PRD)
+        type: docs
+        enabled: true
+        docFile: product-requirements-document.md
+      - label: User Stories & Use Cases
+        type: docs
+        enabled: true
+        docFile: user-stories-and-use-cases.md
+      - label: Competitive Analysis
+        type: docs
+        enabled: true
+        docFile: competitive-analysis.md
+  - name: Planning
+    tasks:
+      - label: Technical Specification
+        type: docs
+        enabled: true
+        docFile: technical-specification.md
+      - label: Data Model Specification
+        type: docs
+        enabled: true
+        docFile: data-model-specification.md
+      - label: Testing Strategy
+        type: docs
+        enabled: true
+        docFile: testing-strategy.md
+      - label: Security Specification
+        type: docs
+        enabled: true
+        docFile: security-specification.md
+      - label: Risk Assessment
+        type: docs
+        enabled: true
+        docFile: risk-assessment.md
+      - label: System Architecture
+        type: docs
+        enabled: true
+        docFile: system-architecture.md
+      - label: Code Standards
+        type: docs
+        enabled: true
+        docFile: code-standards.md
+      - label: API Documentation
+        type: docs
+        enabled: false
+        docFile: api-documentation.md
+      - label: UI/UX Specification
+        type: design
+        enabled: false
+        docFile: ui-ux-specification.md
+      - label: Deployment Guide
+        type: docs
+        enabled: false
+        docFile: deployment-guide.md
+  - name: Execution
+    tasks:
+      - label: Development
+        type: dev
+        enabled: true
+      - label: Development Server
+        type: devops
+        enabled: true
+      - label: Code review
+        type: review
+        enabled: true
+      - label: Codebase Summary
+        type: docs
+        enabled: true
+        docFile: codebase-summary.md
+      - label: Development Roadmap
+        type: docs
+        enabled: true
+        docFile: development-roadmap.md
+  - name: Closing
+    tasks:
+      - label: Manual testing
+        type: test
+        enabled: true
+      - label: Security review
+        type: security
+        enabled: true
+      - label: Project Changelog
+        type: docs
+        enabled: true
+        docFile: project-changelog.md
+      - label: Deploy
+        type: devops
+        enabled: true

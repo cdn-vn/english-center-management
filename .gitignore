@@ -1,0 +1,40 @@
+# Dependencies
+node_modules/
+/.pnp
+.pnp.js
+
+# Next.js build output
+.next/
+out/
+
+# Production build
+/build
+
+# Env files (never commit actual secrets)
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# PMS runtime files (not source)
+.pms/dev-server.log
+.pms/dev-server.pid
+.pms/agent-latest.log
+.pms/agent-prompt-resolved.txt
+.pms/agent.pid
+.pms/session-state.json
+.pms/qmd-cache/
+.pms/logs/
+
+# Debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Vercel
+.vercel
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
