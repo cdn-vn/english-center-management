@@ -1,0 +1,30 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/pms-session-start.cjs"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/pms-session-stop.cjs"
+          },
+          {
+            "type": "command",
+            "command": "node .claude/hooks/pms-session-state.cjs"
+          }
+        ]
+      }
+    ]
+  }
+}

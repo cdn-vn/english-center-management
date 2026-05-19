@@ -1,0 +1,62 @@
+name: English center management
+summary: |-
+  "EduFlow" — multi-branch English center chain management SaaS
+  For Vietnamese English centers running 3–15 branches. Each branch keeps
+    its own classes/students/schedules but shares brand, curriculum, and
+    finance.
+    - Chain Owner (super admin) — chain-wide P&L, per-branch revenue,
+    commission rules, open/close branches
+    - Branch Manager — branch scope only; class assignment, schedules, teacher
+     leave approval, daily revenue close
+    - Sales Consultant — lead pipeline (cold → demo → paid), enrollment
+    contracts, personal commission view
+    - Teacher — own teaching schedule, attendance + per-session
+    feedback/score, request leave with substitute
+    - Accountant — receipts, expenses, commission reconciliation, VAT report,
+    Misa-format export
+    - Parent — child's attendance + scores + schedule + tuition balance; 1-1
+    chat with teacher via Zalo OA
+    - Student (16+) — self-view progress, book private slots, buy extra
+    credits
+
+    VN-specific quirks (non-negotiable):
+    - Private vs group classes priced differently; make-up sessions deduct
+    credits, not money
+    - Sales commission = % of tuition, paid only after full payment received;
+    claw-back if student drops in <4 sessions
+    - Tuition prepaid 3–6 months, non-refundable — surface terms clearly in UI
+    - Zalo OA integration (not SMS) for parent comms
+    - Revenue reports must export to Misa/Bravo format the accountant already
+    uses
+status: discovery
+owner: harrynggg
+github_repo: harrynggg/english-center-management
+
+labels:
+  ai: []
+  human: []
+  priority: [P0, P1, P2]
+
+# dev_server:
+#   runtime: local              # or "docker"
+#   start_command: npm run dev
+#   port: 3000
+#   env_file: .env
+#   health_check: /api/health
+#   public_url: https://<host>.<tailnet>.ts.net
+#   funnel:
+#     provider: tailscale
+#     port: 3000
+#     bg: true
+
+testing:
+  max_iterations: 3
+  strict: false
+  qmd:
+    enabled: true
+    auto_sync: true
+    sync_on_close: true
+  # e2e:
+  #   framework: playwright
+  #   config_file: playwright.config.ts
+  #   base_url: http://localhost:3000
