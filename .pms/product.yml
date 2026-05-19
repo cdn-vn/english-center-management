@@ -148,3 +148,17 @@ phases:
       - label: Deploy
         type: devops
         enabled: true
+production_deploy:
+  platform: vercel
+  status: pending-human-provision
+  production_url: TBD
+  region: ap-southeast-1
+  vercel:
+    project_name: eduflow
+    project_id: TBD
+    region: sin1
+    auto_deploy_branch: main
+  supabase:
+    project_ref: TBD
+    region: ap-southeast-1
+    db_url: TBD
