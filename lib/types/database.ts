@@ -82,6 +82,8 @@ export type MakeupRequestedBy = 'student' | 'parent' | 'manager';
 
 export type AuditAction = 'INSERT' | 'UPDATE' | 'DELETE';
 
+export type ExpenseApprovalAction = 'approve' | 'reject' | 'request_details';
+
 // ============================================================================
 // Row / Insert / Update shapes
 // ============================================================================
@@ -550,6 +552,81 @@ export type AuditLogInsert = {
 };
 export type AuditLogUpdate = Partial<AuditLogInsert>;
 
+// --- commission_rules (Chain Owner — US-CO.2) -------------------------------
+export interface CommissionRuleRow {
+  id: string;
+  chain_id: string;
+  role: UserRole;
+  rate: number;
+  claw_back_sessions: number;
+  notes: string | null;
+  effective_from: string;
+  effective_to: string | null;
+  is_retro_override: boolean;
+  override_reason: string | null;
+  version: number;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+export type CommissionRuleInsert = {
+  id?: string;
+  chain_id: string;
+  role: UserRole;
+  rate: number;
+  claw_back_sessions?: number;
+  notes?: string | null;
+  effective_from?: string;
+  effective_to?: string | null;
+  is_retro_override?: boolean;
+  override_reason?: string | null;
+  version?: number;
+  created_by?: string | null;
+  created_at?: string;
+  updated_at?: string;
+};
+export type CommissionRuleUpdate = Partial<CommissionRuleInsert>;
+
+// --- chain_settings (Chain Owner — US-CO.3 / US-CO.4 / US-CO.5) -------------
+export interface ChainSettingRow {
+  chain_id: string;
+  expense_approval_threshold: number;
+  leave_exception_threshold: number;
+  next_misa_account_seq: number;
+  created_at: string;
+  updated_at: string;
+}
+export type ChainSettingInsert = {
+  chain_id: string;
+  expense_approval_threshold?: number;
+  leave_exception_threshold?: number;
+  next_misa_account_seq?: number;
+  created_at?: string;
+  updated_at?: string;
+};
+export type ChainSettingUpdate = Partial<ChainSettingInsert>;
+
+// --- expense_approval_log (Chain Owner — US-CO.4) ---------------------------
+export interface ExpenseApprovalLogRow {
+  id: string;
+  chain_id: string;
+  expense_id: string;
+  action: ExpenseApprovalAction;
+  reason: string | null;
+  acted_by: string;
+  created_at: string;
+}
+export type ExpenseApprovalLogInsert = {
+  id?: string;
+  chain_id: string;
+  expense_id: string;
+  action: ExpenseApprovalAction;
+  reason?: string | null;
+  acted_by: string;
+  created_at?: string;
+};
+export type ExpenseApprovalLogUpdate = Partial<ExpenseApprovalLogInsert>;
+
 // ============================================================================
 // Supabase-compatible Database envelope
 // ============================================================================
@@ -637,6 +714,21 @@ export interface Database {
         Insert: AuditLogInsert;
         Update: AuditLogUpdate;
       };
+      commission_rules: {
+        Row: CommissionRuleRow;
+        Insert: CommissionRuleInsert;
+        Update: CommissionRuleUpdate;
+      };
+      chain_settings: {
+        Row: ChainSettingRow;
+        Insert: ChainSettingInsert;
+        Update: ChainSettingUpdate;
+      };
+      expense_approval_log: {
+        Row: ExpenseApprovalLogRow;
+        Insert: ExpenseApprovalLogInsert;
+        Update: ExpenseApprovalLogUpdate;
+      };
     };
     Views: {
       commission_summary: {
@@ -672,6 +764,42 @@ export interface Database {
           attendance_percentage: number;
         };
       };
+      v_branch_revenue_monthly: {
+        Row: {
+          chain_id: string;
+          branch_id: string;
+          branch_name: string;
+          branch_status: BranchStatus;
+          month: string;
+          curriculum_type: CurriculumType;
+          revenue: number;
+          payment_count: number;
+          last_payment_date: string;
+        };
+      };
+      v_teacher_utilization: {
+        Row: {
+          teacher_id: string;
+          full_name: string;
+          chain_id: string;
+          branch_id: string | null;
+          leave_days_ytd: number;
+          sessions_scheduled: number;
+          sessions_absent: number;
+          absence_percentage: number;
+        };
+      };
+      v_chain_kpis: {
+        Row: {
+          chain_id: string;
+          chain_name: string;
+          active_branches: number;
+          total_branches: number;
+          active_students: number;
+          ytd_revenue: number;
+          mtd_revenue: number;
+        };
+      };
     };
     Functions: Record<string, never>;
     Enums: {
@@ -692,6 +820,7 @@ export interface Database {
       makeup_request_status: MakeupRequestStatus;
       makeup_requested_by: MakeupRequestedBy;
       audit_action: AuditAction;
+      expense_approval_action: ExpenseApprovalAction;
     };
   };
 }
