@@ -4,6 +4,11 @@ dev_server:
   port: 3000
   env_file: .env.local
   health_check: /api/health
+  public_url: https://rices-mac-mini.tail60281f.ts.net
+  funnel:
+    provider: tailscale
+    port: 3000
+    bg: true
 name: English center management
 summary: |-
   "EduFlow" — multi-branch English center chain management SaaS
