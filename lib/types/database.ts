@@ -308,6 +308,31 @@ export type StudentCreditInsert = {
 };
 export type StudentCreditUpdate = Partial<StudentCreditInsert>;
 
+// --- credit_packages --------------------------------------------------------
+export interface CreditPackageRow {
+  id: string;
+  chain_id: string;
+  name: string;
+  credits_count: number;
+  price_vnd: number;
+  is_active: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+export type CreditPackageInsert = {
+  id?: string;
+  chain_id: string;
+  name: string;
+  credits_count: number;
+  price_vnd: number;
+  is_active?: boolean;
+  sort_order?: number;
+  created_at?: string;
+  updated_at?: string;
+};
+export type CreditPackageUpdate = Partial<CreditPackageInsert>;
+
 // --- attendance -------------------------------------------------------------
 export interface AttendanceRow {
   id: string;
@@ -778,6 +803,11 @@ export interface Database {
         Row: DailyRevenueCloseRow;
         Insert: DailyRevenueCloseInsert;
         Update: DailyRevenueCloseUpdate;
+      };
+      credit_packages: {
+        Row: CreditPackageRow;
+        Insert: CreditPackageInsert;
+        Update: CreditPackageUpdate;
       };
     };
     Views: {
