@@ -87,3 +87,72 @@ tiny — additive CI step; failure surface is the existing node test runner.
 
 ### Status
 proposed
+
+## `FORCE ROW LEVEL SECURITY` deferred on all public tables (#17)
+
+### Discovered While
+Issue #17 implementation. The RLS migration enables RLS on every public-schema data table but does NOT add `FORCE ROW LEVEL SECURITY`. Without FORCE, the table owner (`postgres`) — which is the role that runs `supabase db reset` and applies `seed.sql` — bypasses RLS. Application clients connect as `authenticated`/`anon`, which are NOT owners, so RLS still applies to them; the gap is restricted to the bootstrap path. Adding FORCE today would break `supabase db reset` because `seed.sql` runs as `postgres` and bulk-inserts pre-RLS rows.
+
+### Current Pain
+Defense-in-depth would prefer FORCE so that operator slips (e.g. a maintenance script connecting as `postgres` to a production DB) cannot accidentally read across tenants. Today the boundary is "do not connect to prod as postgres", enforced by ops convention.
+
+### Suggested Improvement
+Either (a) split the seed into a service-role-bypass path so FORCE can be added globally, or (b) re-enable FORCE in a follow-up migration that runs after seeding completes (likely the simpler path for prod, since prod never runs `seed.sql`). Pair with a runtime test that connects as `postgres` and asserts SELECT on `payments` returns 0 rows.
+
+### Risk
+normal — touches every table; verify `supabase db reset` still completes after change.
+
+### Status
+proposed
+
+## `security-spec.md §3.2` example policies use the wrong JWT claim (#17 / ADR-0002)
+
+### Discovered While
+Issue #17 implementation. Every example policy in `.pms/knowledge/docs/security-spec.md §3.2` reads `auth.jwt() ->> 'role'`, but Supabase's built-in `role` claim is reserved for `anon`/`authenticated`/`service_role` — never the EduFlow role. The custom_access_token_hook writes the EduFlow role to `app_metadata.user_role`. Following the spec text verbatim would silently deny every query. ADR-0002 records the deviation and the migration in #17 uses helper functions reading `app_metadata`.
+
+### Current Pain
+A future contributor copying the spec text into a new migration would re-introduce the broken pattern. The spec is canonical for the role-to-row visibility *matrix* but stale for the example policy *text*.
+
+### Suggested Improvement
+Edit `security-spec.md §3.2` to (a) replace every `auth.jwt() ->> 'role'` with `current_user_role()` (the helper from migration 10), (b) link to ADR-0002 from §3, and (c) cross-link to `supabase/migrations/20260519001000_10_rls.sql` as the in-tree template. Optionally add a lint check that scans new migrations for the `auth.jwt() ->> 'role'` antipattern.
+
+### Risk
+tiny — documentation-only edit; no behaviour change.
+
+### Status
+proposed
+
+## CI does not run `supabase db reset` + `verify-rls.mjs` (#17)
+
+### Discovered While
+Issue #17 implementation. The RLS verification script (`scripts/verify-rls.mjs`) requires a running local Supabase stack. The script is operator-runnable but CI does not currently boot Supabase — same gap already noted for `npm run test:auth` (see "`test:auth` script is not wired into CI" item above for cross-reference). Recording here so that whoever wires `test:auth` into CI also considers booting Supabase + invoking `verify-rls.mjs`.
+
+### Current Pain
+RLS regressions (a wrong policy that opens cross-tenant reads, or a removed policy that breaks the dashboard) would only be caught by manual operator runs.
+
+### Suggested Improvement
+When `test:auth` is wired into CI, add a parallel job that: (a) installs Supabase CLI in the runner, (b) `supabase start && supabase db reset`, (c) `node scripts/verify-rls.mjs`. Use a matrix or a docker-compose to avoid bloating the existing fast-feedback workflow. Cross-link from the `test:auth` CI ticket.
+
+### Risk
+normal — adds CI infra (Supabase CLI, Docker layer) — non-trivial setup but high security value.
+
+### Status
+proposed
+
+## `supabase/seed.sql` lacks classroom-data fixtures (#17 verification gap)
+
+### Discovered While
+Code review of #17 RLS implementation. `scripts/verify-rls.mjs` asserts cross-branch isolation negatives (branch_manager sees 0 HCMC students, teacher sees only own classes, parent sees only own child), but `supabase/seed.sql` only inserts `chains`, `branches`, and 7 `user_profiles` — no `students`, `classes`, or `enrollments` rows. The negative assertions therefore pass *vacuously* against empty arrays without actually proving that RLS would have filtered cross-tenant rows. The migration itself is correct; the test fixtures are insufficient. `plans/2026-05-19-rls-multibranch/high-risk/validation.md` flagged this risk upfront and authorised this backlog entry as the acceptable resolution rather than blocking #17.
+
+### Current Pain
+A regression in any branch-scoped policy (e.g. accidentally dropping the WHERE clause on `students_branch_manager_all`) would not be caught by the current `verify-rls.mjs` run because there are no rows to leak across.
+
+### Suggested Improvement
+Extend `supabase/seed.sql` (or add a `supabase/seed-fixtures.sql` that runs after it) with at least: (a) 1 student in Hanoi branch with `parent_id = parent@eduflow.local`, (b) 1 student in HCMC branch (no parent link needed), (c) 1 class in Hanoi with `teacher_id = teacher@eduflow.local`, (d) 1 class in HCMC with a different teacher, (e) 1 enrollment for the Hanoi student in the Hanoi class. With these rows, the `verify-rls.mjs` negatives become meaningful (`branch_manager` sees 1 Hanoi student / 0 HCMC student; teacher sees 1 own class / 0 foreign class).
+
+### Risk
+tiny — additive seed rows; will trigger seed-guard re-evaluation but the existing `app.allow_seed` override handles that. No production-data impact (seed is local-only).
+
+### Status
+proposed
+
