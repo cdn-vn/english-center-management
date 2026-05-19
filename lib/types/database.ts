@@ -606,6 +606,51 @@ export type ChainSettingInsert = {
 };
 export type ChainSettingUpdate = Partial<ChainSettingInsert>;
 
+// --- daily_revenue_close (Branch Manager — US-BM.4) -------------------------
+export interface DailyRevenueCloseRow {
+  id: string;
+  chain_id: string;
+  branch_id: string;
+  close_date: string;
+  total_cash: number;
+  total_bank: number;
+  total_ewallet: number;
+  total_credit: number;
+  total_recorded: number;
+  expected_total: number;
+  discrepancy: number;
+  notes: string | null;
+  closed_by: string;
+  is_locked: boolean;
+  reopened_at: string | null;
+  reopened_by: string | null;
+  reopen_reason: string | null;
+  created_at: string;
+  updated_at: string;
+}
+export type DailyRevenueCloseInsert = {
+  id?: string;
+  chain_id: string;
+  branch_id: string;
+  close_date: string;
+  total_cash?: number;
+  total_bank?: number;
+  total_ewallet?: number;
+  total_credit?: number;
+  total_recorded?: number;
+  expected_total?: number;
+  discrepancy?: number;
+  notes?: string | null;
+  closed_by: string;
+  is_locked?: boolean;
+  reopened_at?: string | null;
+  reopened_by?: string | null;
+  reopen_reason?: string | null;
+  created_at?: string;
+  updated_at?: string;
+};
+export type DailyRevenueCloseUpdate = Partial<DailyRevenueCloseInsert>;
+
 // --- expense_approval_log (Chain Owner — US-CO.4) ---------------------------
 export interface ExpenseApprovalLogRow {
   id: string;
@@ -729,6 +774,11 @@ export interface Database {
         Insert: ExpenseApprovalLogInsert;
         Update: ExpenseApprovalLogUpdate;
       };
+      daily_revenue_close: {
+        Row: DailyRevenueCloseRow;
+        Insert: DailyRevenueCloseInsert;
+        Update: DailyRevenueCloseUpdate;
+      };
     };
     Views: {
       commission_summary: {
@@ -798,6 +848,19 @@ export interface Database {
           active_students: number;
           ytd_revenue: number;
           mtd_revenue: number;
+        };
+      };
+      v_branch_daily_revenue: {
+        Row: {
+          chain_id: string;
+          branch_id: string;
+          day: string;
+          cash_total: number | null;
+          bank_total: number | null;
+          ewallet_total: number | null;
+          credit_total: number | null;
+          total: number;
+          payment_count: number;
         };
       };
     };
