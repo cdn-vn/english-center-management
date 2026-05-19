@@ -6,7 +6,8 @@
     "dev": "NODE_ENV=development next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:auth": "node --test --experimental-strip-types --no-warnings lib/auth/__tests__/permissions.test.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.4.1",
