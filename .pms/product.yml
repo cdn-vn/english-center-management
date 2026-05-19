@@ -39,7 +39,7 @@ summary: |-
     - Zalo OA integration (not SMS) for parent comms
     - Revenue reports must export to Misa/Bravo format the accountant already
     uses
-status: Planning
+status: Execution
 owner: harrynggg
 github_repo: harrynggg/english-center-management
 labels:
