@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Harness/PMS infra outside the Next app:
+    ".claude/**",
+    ".pms/**",
+    "plans/**",
+    "docs/**",
   ]),
 ]);
 
