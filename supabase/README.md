@@ -66,7 +66,15 @@ supabase stop
 
 ## Seeded credentials
 
-All seeded users share the password **`password123!`**.
+> **WARNING — local development only.** The seed file
+> (`supabase/seed.sql`) inserts `auth.users` rows with a well-known shared
+> password. It refuses to run unless the session GUC
+> `app.allow_seed = 'true'` is set. **Never apply `seed.sql` to a production
+> Supabase project** — `supabase db reset` is destructive and re-seeding a
+> linked prod CLI would create known-credential accounts. See security
+> review #29 (finding F-03) for context.
+
+All seeded users share the password **`password123!`** (LOCAL DEV ONLY).
 
 | Role | Email | Branch |
 |------|-------|--------|

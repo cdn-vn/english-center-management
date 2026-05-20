@@ -139,6 +139,64 @@ normal — adds CI infra (Supabase CLI, Docker layer) — non-trivial setup but 
 ### Status
 proposed
 
+## DB-trigger audit on `public.leads` (#29 H-01)
+
+### Discovered While
+Security review #29, AC3 spot-check. Every other audited tenant table (`payments`, `commissions`, `expenses`, `enrollments`) has a `SECURITY DEFINER` trigger that mirrors INSERT/UPDATE/DELETE into `audit_logs`. The `leads` table is the exception — auditing happens only at the application boundary via `lib/actions/audit-log.ts::writeAuditLog`, which by design catches all errors and logs them (so a failed audit write never fails the primary mutation). If the audit write fails for any reason — connectivity, RLS denial, transient PostgREST error — the lead stage transition is lost from the audit trail. Same finding was already flagged by code-review #25.
+
+### Current Pain
+Sales pipeline stage history (cold → demo → signed → enrolled → dropped) is reconstructable only when app-side writes succeed. There is no DB-side guarantee. For commission disputes and claw-back appeals (US-SC.5) the lead history can be the load-bearing evidence.
+
+### Suggested Improvement
+Add a SECURITY DEFINER trigger on `public.leads` mirroring the `audit_log_change()` function used by other tenant tables — INSERT/UPDATE/DELETE → `audit_logs` with row diff. Pair with `verify-rls.mjs`-style assertion that a stage transition emits exactly one audit row.
+
+### Risk
+normal — additive DB trigger; needs RLS+role review so the trigger's INSERT to `audit_logs` succeeds for all caller roles.
+
+### Status
+proposed
+
+## Auth-hook regression assertion for chain-scoped `branch_id` claim (#29 H-02)
+
+### Discovered While
+Security review #29, AC1 analysis. `supabase/migrations/20260519000800_08_auth_hook.sql:53-59` correctly omits `branch_id` from the JWT claim for `chain_owner` and `accountant` roles — those are chain-scoped. Every chain-scoped RLS policy filters on `current_chain_id() = chain_id` and never on `current_branch_id()`. If a future change to the hook were to inject `branch_id` for chain roles, the chain-owner policies would silently become branch-scoped — that is information *loss*, not leak, so it would not trip the existing AC1 negative tests. No code path currently triggers it, but the invariant has no regression guard.
+
+### Current Pain
+The "chain roles have NULL branch_id claim" invariant is load-bearing and untested. A naïve "make branch_id always present" cleanup pass would break chain-owner reads with no obvious failure signal.
+
+### Suggested Improvement
+Extend `lib/auth/__tests__/permissions.test.ts` (or add a new `auth-hook.test.ts`) with shaped-claim fixtures asserting `getSessionRole({app_metadata:{user_role:'chain_owner', chain_id:'...', branch_id: undefined}})` returns the role + chainId AND that `branchId` is `null`. Repeat for `accountant`. The test should fail loudly if a future change makes `branchId` non-null for these roles.
+
+### Risk
+tiny — additive unit test; no production change.
+
+### Status
+proposed
+
+## Defence-in-depth nice-to-haves from security review #29 (M-01..M-04, L-01..L-03)
+
+### Discovered While
+Security review #29, AC2/AC3/A05 sections. Catalogued items that pass the AC but would improve defence-in-depth.
+
+### Current Pain
+Each individual gap is small-blast-radius:
+- **M-01** — `voidPayment` computes the 24h cutoff via `Date.now()` (Node clock). The `gte('created_at', cutoff)` WHERE filter still rejects 25h-old rows even if Node clock drifts. Risk: minutes-scale boundary drift on a misconfigured app server. Replace with an `rpc('void_payment_atomic', ...)` if drift ever observed.
+- **M-02** — No explicit `Origin`/`Referer` validation in middleware. Next 16 Server Actions ship with built-in CSRF mitigation; the explicit header check would be belt-and-braces.
+- **M-03** — `enrollment.payment_terms` is free-form `Json` — the schedule shape is informational, not load-bearing for the auto-payable trigger, but a structural validator would prevent downstream consumers from mis-rendering bad data.
+- **M-04** — `cookies.setAll` in `lib/supabase/server.ts:14-22` silently catches all errors (necessary pattern for Server Component cookie-mutation contexts). Add a `NODE_ENV !== 'production'` debug log so unexpected failures are visible during local dev.
+- **L-01** — `/api/health` discloses server timestamp. Gate behind `HEALTH_CHECK_TOKEN`.
+- **L-02** — No CSP header in `next.config.ts` (HSTS / X-Frame-Options / Referrer-Policy / Permissions-Policy already covered via `vercel.json`).
+- **L-03** — `interactions[]` JSONB on `leads` is unconstrained at the DB layer (only the app-side `VALID_INTERACTION_TYPES` set gates input).
+
+### Suggested Improvement
+Track as v2 hardening pass. None blocks v1.0.0 release per the §"Risk-accepted" section of `.pms/reports/security-review-29.md`. Re-evaluate after first month of production traffic.
+
+### Risk
+tiny — each item is independently low-blast-radius and can be addressed in isolation.
+
+### Status
+proposed
+
 ## `supabase/seed.sql` lacks classroom-data fixtures (#17 verification gap)
 
 ### Discovered While
