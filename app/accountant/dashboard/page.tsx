@@ -1,66 +1,113 @@
 /**
- * `/accountant/dashboard` — placeholder. See `app/chain-owner/dashboard`
- * for rationale.
+ * /accountant/dashboard — finance overview (US-A.1..A.6 + US-SC.5 surface).
  *
- * Issue: #16
+ * Issue: #23
  */
 
-import { redirect } from 'next/navigation';
-
-import { signOut } from '@/lib/auth/actions';
-import { ROLE_LABEL } from '@/lib/auth/permissions';
-import { getSessionRole } from '@/lib/auth/session';
-import { createClient } from '@/lib/supabase/server';
-import { Button } from '@/components/ui/button';
+import Link from 'next/link';
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+  AlertOctagon,
+  Banknote,
+  FileSpreadsheet,
+  Receipt,
+  TrendingUp,
+  Wallet,
+} from 'lucide-react';
 
-const REQUIRED_ROLE = 'accountant' as const;
+import { requireRole } from '@/lib/auth/require-role';
+import { getAccountantDashboard } from '@/lib/data/accountant/dashboard';
+import { formatVnd } from '@/lib/format';
+import { Button } from '@/components/ui/button';
+import { KpiCard } from '@/components/accountant/kpi-card';
+import { PageHeader } from '@/components/accountant/page-header';
 
 export default async function AccountantDashboardPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) redirect('/login');
-
-  const session = getSessionRole(user);
-  if (!session || session.role !== REQUIRED_ROLE) {
-    redirect('/403?from=%2Faccountant%2Fdashboard');
-  }
-
-  const { data: profile } = await supabase
-    .from('user_profiles')
-    .select('full_name')
-    .eq('id', user.id)
-    .maybeSingle();
-
-  const fullName = profile?.full_name ?? user.email ?? 'there';
+  const { session } = await requireRole('accountant');
+  const kpis = await getAccountantDashboard(session.chainId);
 
   return (
-    <main className="flex min-h-svh flex-1 items-center justify-center bg-background px-4 py-12 sm:px-6">
-      <Card className="w-full max-w-lg">
-        <CardHeader>
-          <CardTitle className="text-xl">Welcome, {fullName}</CardTitle>
-          <CardDescription>
-            {ROLE_LABEL[REQUIRED_ROLE]} workspace · full functionality coming
-            in upcoming releases.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form action={signOut}>
-            <Button type="submit" variant="outline" size="lg" className="h-10">
-              Sign out
+    <div>
+      <PageHeader
+        eyebrow="Accountant workspace"
+        title="Finance overview"
+        description="Revenue, outstanding tuition, expenses, commissions, and appeals at a glance."
+        action={
+          <Link href="/accountant/exports">
+            <Button size="sm" variant="outline">
+              <FileSpreadsheet className="size-3.5" aria-hidden />
+              Misa export
             </Button>
-          </form>
-        </CardContent>
-      </Card>
-    </main>
+          </Link>
+        }
+      />
+
+      <section
+        aria-label="Key indicators"
+        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+      >
+        <KpiCard
+          label="Revenue MTD"
+          value={formatVnd(kpis.revenueMtd)}
+          hint="Completed payments this month"
+          icon={<TrendingUp className="size-4" aria-hidden />}
+          tone="positive"
+        />
+        <KpiCard
+          label="Outstanding tuition"
+          value={kpis.outstandingCount}
+          hint={`${kpis.overdueCount} enrollments need follow-up`}
+          icon={<Receipt className="size-4" aria-hidden />}
+          tone="warning"
+        />
+        <KpiCard
+          label="Commission payable"
+          value={formatVnd(kpis.commissionPayableTotal)}
+          hint="Ready for monthly batch approval"
+          icon={<Banknote className="size-4" aria-hidden />}
+          tone="warning"
+        />
+        <KpiCard
+          label="Pending expense approvals"
+          value={kpis.pendingExpenseApprovals}
+          hint="Awaiting chain-owner sign-off"
+          icon={<Wallet className="size-4" aria-hidden />}
+        />
+        <KpiCard
+          label="Open appeals"
+          value={kpis.openAppeals}
+          hint="Consultant claw-back disputes"
+          icon={<AlertOctagon className="size-4" aria-hidden />}
+          tone={kpis.openAppeals > 0 ? 'danger' : 'default'}
+        />
+      </section>
+
+      <section
+        aria-labelledby="quick-actions"
+        className="mt-8 rounded-xl border border-border bg-card p-4"
+      >
+        <h2 id="quick-actions" className="text-sm font-semibold tracking-tight">
+          Quick actions
+        </h2>
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {[
+            { href: '/accountant/payments', label: 'Log a payment' },
+            { href: '/accountant/expenses', label: 'Log an expense' },
+            { href: '/accountant/commissions', label: 'Approve commission batch' },
+            { href: '/accountant/vat', label: 'Generate VAT report' },
+            { href: '/accountant/exports', label: 'Export Misa CSV' },
+            { href: '/accountant/appeals', label: 'Resolve appeals' },
+          ].map((a) => (
+            <li key={a.href}>
+              <Link
+                href={a.href}
+                className="block rounded-lg border border-border bg-background px-3 py-2.5 text-sm hover:bg-accent hover:text-accent-foreground"
+              >
+                {a.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
   );
 }

@@ -444,6 +444,8 @@ export interface CommissionRow {
   claw_back_threshold: number;
   commission_rule_id: string | null;
   commission_rule_version: number | null;
+  /** Set by the accountant Approve-Batch action (#23). */
+  batch_id: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -464,10 +466,41 @@ export type CommissionInsert = {
   claw_back_threshold?: number;
   commission_rule_id?: string | null;
   commission_rule_version?: number | null;
+  batch_id?: string | null;
   created_at?: string;
   updated_at?: string;
 };
 export type CommissionUpdate = Partial<CommissionInsert>;
+
+// --- commission_batches (#23) -----------------------------------------------
+export interface CommissionBatchRow {
+  id: string;
+  chain_id: string;
+  branch_id: string;
+  /** First-of-month DATE — DB CHECK enforces day = 1. */
+  month: string;
+  approved_by: string;
+  approved_at: string;
+  total_amount: number;
+  commission_count: number;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+export type CommissionBatchInsert = {
+  id?: string;
+  chain_id: string;
+  branch_id: string;
+  month: string;
+  approved_by: string;
+  approved_at?: string;
+  total_amount?: number;
+  commission_count?: number;
+  notes?: string | null;
+  created_at?: string;
+  updated_at?: string;
+};
+export type CommissionBatchUpdate = Partial<CommissionBatchInsert>;
 
 // --- leads (#20) ------------------------------------------------------------
 export interface LeadRow {
@@ -917,6 +950,11 @@ export interface Database {
         Row: CommissionAppealRow;
         Insert: CommissionAppealInsert;
         Update: CommissionAppealUpdate;
+      };
+      commission_batches: {
+        Row: CommissionBatchRow;
+        Insert: CommissionBatchInsert;
+        Update: CommissionBatchUpdate;
       };
     };
     Views: {
