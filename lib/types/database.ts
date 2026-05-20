@@ -62,7 +62,34 @@ export type PaymentMethod = 'cash' | 'bank_transfer' | 'ewallet' | 'credit';
 
 export type PaymentStatus = 'pending' | 'completed' | 'refunded';
 
-export type CommissionStatus = 'pending' | 'paid' | 'disputed';
+export type CommissionStatus =
+  | 'pending'
+  | 'paid'
+  | 'disputed'
+  | 'payable'
+  | 'clawed_back';
+
+// --- sales pipeline (#20) ---------------------------------------------------
+export type LeadSource = 'referral' | 'walk_in' | 'online' | 'other';
+
+export type LeadStage =
+  | 'cold'
+  | 'demo_scheduled'
+  | 'demo_done'
+  | 'interested'
+  | 'contract_signed'
+  | 'enrolled'
+  | 'dropped';
+
+export type CommissionAppealStatus = 'open' | 'upheld' | 'rejected';
+
+/** One entry in `leads.interactions` JSONB array (US-SC.1). */
+export interface LeadInteractionEntry {
+  date: string;
+  type: 'call' | 'demo' | 'meeting' | 'contract' | 'note';
+  notes: string;
+  next_follow_up: string | null;
+}
 
 export type ExpenseCategory =
   | 'salary'
@@ -415,6 +442,8 @@ export interface CommissionRow {
   claw_back_date: string | null;
   sessions_attended: number;
   claw_back_threshold: number;
+  commission_rule_id: string | null;
+  commission_rule_version: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -433,10 +462,80 @@ export type CommissionInsert = {
   claw_back_date?: string | null;
   sessions_attended?: number;
   claw_back_threshold?: number;
+  commission_rule_id?: string | null;
+  commission_rule_version?: number | null;
   created_at?: string;
   updated_at?: string;
 };
 export type CommissionUpdate = Partial<CommissionInsert>;
+
+// --- leads (#20) ------------------------------------------------------------
+export interface LeadRow {
+  id: string;
+  chain_id: string;
+  branch_id: string;
+  consultant_id: string;
+  prospect_name: string;
+  phone: string | null;
+  email: string | null;
+  source: LeadSource;
+  interested_curriculum: CurriculumType | null;
+  stage: LeadStage;
+  interactions: Json;
+  enrollment_id: string | null;
+  dropped_reason: string | null;
+  last_interaction_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+export type LeadInsert = {
+  id?: string;
+  chain_id: string;
+  branch_id: string;
+  consultant_id: string;
+  prospect_name: string;
+  phone?: string | null;
+  email?: string | null;
+  source?: LeadSource;
+  interested_curriculum?: CurriculumType | null;
+  stage?: LeadStage;
+  interactions?: Json;
+  enrollment_id?: string | null;
+  dropped_reason?: string | null;
+  last_interaction_at?: string | null;
+  created_at?: string;
+  updated_at?: string;
+};
+export type LeadUpdate = Partial<LeadInsert>;
+
+// --- commission_appeals (#20) -----------------------------------------------
+export interface CommissionAppealRow {
+  id: string;
+  chain_id: string;
+  commission_id: string;
+  consultant_id: string;
+  reason: string;
+  status: CommissionAppealStatus;
+  accountant_user_id: string | null;
+  decision_at: string | null;
+  decision_reason: string | null;
+  created_at: string;
+  updated_at: string;
+}
+export type CommissionAppealInsert = {
+  id?: string;
+  chain_id: string;
+  commission_id: string;
+  consultant_id: string;
+  reason: string;
+  status?: CommissionAppealStatus;
+  accountant_user_id?: string | null;
+  decision_at?: string | null;
+  decision_reason?: string | null;
+  created_at?: string;
+  updated_at?: string;
+};
+export type CommissionAppealUpdate = Partial<CommissionAppealInsert>;
 
 // --- expenses ---------------------------------------------------------------
 export interface ExpenseRow {
@@ -809,6 +908,16 @@ export interface Database {
         Insert: CreditPackageInsert;
         Update: CreditPackageUpdate;
       };
+      leads: {
+        Row: LeadRow;
+        Insert: LeadInsert;
+        Update: LeadUpdate;
+      };
+      commission_appeals: {
+        Row: CommissionAppealRow;
+        Insert: CommissionAppealInsert;
+        Update: CommissionAppealUpdate;
+      };
     };
     Views: {
       commission_summary: {
@@ -880,6 +989,19 @@ export interface Database {
           mtd_revenue: number;
         };
       };
+      v_consultant_commission_summary: {
+        Row: {
+          consultant_id: string;
+          chain_id: string;
+          month: string;
+          earned_total: number;
+          pending_total: number | null;
+          payable_total: number | null;
+          paid_total: number | null;
+          clawed_back_total: number | null;
+          row_count: number;
+        };
+      };
       v_branch_daily_revenue: {
         Row: {
           chain_id: string;
@@ -914,6 +1036,9 @@ export interface Database {
       makeup_requested_by: MakeupRequestedBy;
       audit_action: AuditAction;
       expense_approval_action: ExpenseApprovalAction;
+      lead_source: LeadSource;
+      lead_stage: LeadStage;
+      commission_appeal_status: CommissionAppealStatus;
     };
   };
 }
