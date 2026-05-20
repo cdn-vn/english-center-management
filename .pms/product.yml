@@ -39,7 +39,7 @@ summary: |-
     - Zalo OA integration (not SMS) for parent comms
     - Revenue reports must export to Misa/Bravo format the accountant already
     uses
-status: Execution
+status: Closing
 owner: harrynggg
 github_repo: harrynggg/english-center-management
 labels:
@@ -162,3 +162,44 @@ production_deploy:
     project_ref: TBD
     region: ap-southeast-1
     db_url: TBD
+env_vars:
+  detected_at: '2026-05-19T14:36:43.874Z'
+  required:
+    - name: NEXT_PUBLIC_SUPABASE_ANON_KEY
+      description: 'SECURITY:'
+      sensitive: true
+      required: true
+      source: env-example
+      detectedFrom: .env.example
+    - name: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+      description: Supabase publishable key (sb_publishable_*; new 2025+ API style — replaces anon JWT)
+      sensitive: true
+      required: true
+      source: package-json
+      detectedFrom: package.json:@supabase/supabase-js
+    - name: NEXT_PUBLIC_SUPABASE_URL
+      description: 'SECURITY:'
+      sensitive: false
+      required: true
+      source: env-example
+      detectedFrom: .env.example
+    - name: SUPABASE_SERVICE_ROLE_KEY
+      description: 'SECURITY:'
+      sensitive: true
+      required: true
+      source: env-example
+      detectedFrom: .env.example
+  optional:
+    - name: NEXT_PUBLIC_APP_URL
+      description: App
+      example: http://localhost:3000
+      sensitive: false
+      required: false
+      source: env-example
+      detectedFrom: .env.example
+    - name: SUPABASE_SECRET_KEY
+      description: Supabase secret key (sb_secret_*; server-only, bypasses RLS — replaces service_role JWT)
+      sensitive: true
+      required: false
+      source: package-json
+      detectedFrom: package.json:@supabase/supabase-js
