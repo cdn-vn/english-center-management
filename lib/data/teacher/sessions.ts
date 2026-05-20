@@ -10,6 +10,7 @@
 import 'server-only';
 
 import { createClient } from '@/lib/supabase/server';
+import { VOID_WINDOW_MS } from '@/lib/constants/finance';
 import type { AttendanceStatus } from '@/lib/types/database';
 
 export interface RosterEntry {
@@ -127,7 +128,7 @@ export async function getSessionForAttendance(
     ).getTime();
     const isLocked =
       Number.isFinite(sessionStart)
-      && Date.now() - sessionStart > 24 * 60 * 60 * 1000;
+      && Date.now() - sessionStart > VOID_WINDOW_MS;
 
     return {
       session_id: sess.id,

@@ -7,6 +7,7 @@
  * Issue: #23
  */
 
+import { DEFAULT_EXPENSE_APPROVAL_THRESHOLD_VND } from '@/lib/constants/finance';
 import type {
   CommissionStatus,
   CurriculumType,
@@ -202,4 +203,5 @@ export interface AccountantDashboardKpis {
   overdueCount: number;
 }
 
-export const NEEDS_APPROVAL_FALLBACK_THRESHOLD = 50_000_000;
+export const NEEDS_APPROVAL_FALLBACK_THRESHOLD =
+  DEFAULT_EXPENSE_APPROVAL_THRESHOLD_VND;

@@ -14,21 +14,20 @@ import { revalidatePath } from 'next/cache';
 
 import { requireRole } from '@/lib/auth/require-role';
 import { createClient } from '@/lib/supabase/server';
+import {
+  type ActionResult,
+  isRedirect,
+  parseString,
+} from '@/lib/actions/chain-owner/shared';
 import type { UserRole } from '@/lib/types/database';
 
-export type ActionResult =
-  | { ok: true; message?: string }
-  | { ok: false; error: string; field?: string };
+export type { ActionResult };
 
 const ELIGIBLE_ROLES: UserRole[] = [
   'sales_consultant',
   'teacher',
   'branch_manager',
 ];
-
-function parseString(value: FormDataEntryValue | null): string {
-  return typeof value === 'string' ? value.trim() : '';
-}
 
 function parseFloatOr(value: string, fallback: number | null = null) {
   const n = Number(value);
@@ -38,16 +37,6 @@ function parseFloatOr(value: string, fallback: number | null = null) {
 function parseIntOr(value: string, fallback: number | null = null) {
   const n = Number.parseInt(value, 10);
   return Number.isFinite(n) ? n : fallback;
-}
-
-function isRedirect(err: unknown): boolean {
-  return (
-    typeof err === 'object'
-    && err !== null
-    && 'digest' in err
-    && typeof (err as { digest?: unknown }).digest === 'string'
-    && (err as { digest: string }).digest.startsWith('NEXT_REDIRECT')
-  );
 }
 
 export async function createCommissionRule(

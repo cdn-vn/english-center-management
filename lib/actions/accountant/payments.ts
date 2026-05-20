@@ -22,6 +22,7 @@ import {
   parseInteger,
   parseString,
 } from '@/lib/actions/shared';
+import { VOID_WINDOW_MS } from '@/lib/constants/finance';
 import { findDuplicatePayments } from '@/lib/data/accountant/payments';
 import type {
   PaymentInsert,
@@ -187,11 +188,13 @@ export async function voidPayment(formData: FormData): Promise<ActionResult> {
       return { ok: false, error: 'Payment is already voided.' };
     }
 
-    const lockMs = 24 * 60 * 60 * 1000;
     const createdMs = new Date(row.created_at).getTime();
     // Fast-fail using server clock for a clear error message; the UPDATE
     // below does the authoritative enforcement via the WHERE clause.
-    if (Number.isFinite(createdMs) && Date.now() - createdMs > lockMs * 2) {
+    if (
+      Number.isFinite(createdMs)
+      && Date.now() - createdMs > VOID_WINDOW_MS * 2
+    ) {
       return {
         ok: false,
         error: '24-hour edit window expired. Contact your chain owner.',
@@ -200,7 +203,7 @@ export async function voidPayment(formData: FormData): Promise<ActionResult> {
 
     // Cutoff computed from server (Node) clock — sufficient because trusted
     // infra; revisit with a Postgres RPC if drift becomes a concern.
-    const cutoff = new Date(Date.now() - lockMs).toISOString();
+    const cutoff = new Date(Date.now() - VOID_WINDOW_MS).toISOString();
     const { data: updated, error: updErr } = await supabase
       .from('payments')
       .update({ status: 'refunded' })

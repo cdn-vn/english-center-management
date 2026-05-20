@@ -10,9 +10,11 @@
 import 'server-only';
 
 import { createClient } from '@/lib/supabase/server';
+import { DEFAULT_EXPENSE_APPROVAL_THRESHOLD_VND } from '@/lib/constants/finance';
 import type { ChainSettingRow } from '@/lib/types/database';
 
-export const DEFAULT_EXPENSE_APPROVAL_THRESHOLD = 50_000_000;
+export const DEFAULT_EXPENSE_APPROVAL_THRESHOLD =
+  DEFAULT_EXPENSE_APPROVAL_THRESHOLD_VND;
 export const DEFAULT_LEAVE_EXCEPTION_THRESHOLD = 10.0;
 export const DEFAULT_MISA_SEQ_START = 1001;
 

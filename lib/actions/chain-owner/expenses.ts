@@ -14,25 +14,14 @@ import { revalidatePath } from 'next/cache';
 
 import { requireRole } from '@/lib/auth/require-role';
 import { createClient } from '@/lib/supabase/server';
+import {
+  type ActionResult,
+  isRedirect,
+  parseString,
+} from '@/lib/actions/chain-owner/shared';
 import type { ExpenseApprovalAction } from '@/lib/types/database';
 
-export type ActionResult =
-  | { ok: true; message?: string }
-  | { ok: false; error: string; field?: string };
-
-function parseString(value: FormDataEntryValue | null): string {
-  return typeof value === 'string' ? value.trim() : '';
-}
-
-function isRedirect(err: unknown): boolean {
-  return (
-    typeof err === 'object'
-    && err !== null
-    && 'digest' in err
-    && typeof (err as { digest?: unknown }).digest === 'string'
-    && (err as { digest: string }).digest.startsWith('NEXT_REDIRECT')
-  );
-}
+export type { ActionResult };
 
 export async function recordExpenseDecision(
   formData: FormData,

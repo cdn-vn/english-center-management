@@ -15,8 +15,9 @@ import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
 import { voidPayment } from '@/lib/actions/accountant/payments';
+import { VOID_WINDOW_MS } from '@/lib/constants/finance';
 
-const LOCK_MS = 24 * 60 * 60 * 1000;
+const LOCK_MS = VOID_WINDOW_MS;
 
 // Subscribe to a clock-tick so the button auto-disables when the 24h
 // window expires while the page is open. Returns the current epoch ms.

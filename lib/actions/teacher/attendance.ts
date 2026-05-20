@@ -35,10 +35,11 @@ import {
   parseInteger,
   parseString,
 } from '@/lib/actions/shared';
+import { VOID_WINDOW_MS } from '@/lib/constants/finance';
 
 const EXCUSED_REASONS = new Set(['illness', 'personal', 'other']);
 const STATUS_VALUES = new Set(['present', 'absent', 'excused']);
-const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
+const TWENTY_FOUR_HOURS_MS = VOID_WINDOW_MS;
 const COMMENT_MAX = 255;
 
 export async function submitAttendance(

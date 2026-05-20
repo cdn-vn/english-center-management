@@ -14,17 +14,16 @@ import { revalidatePath } from 'next/cache';
 import { requireRole } from '@/lib/auth/require-role';
 import { createClient } from '@/lib/supabase/server';
 import { getChainSettings } from '@/lib/data/chain-owner/settings';
+import {
+  type ActionResult,
+  isRedirect,
+  parseString,
+} from '@/lib/actions/chain-owner/shared';
 
-export type ActionResult =
-  | { ok: true; message?: string }
-  | { ok: false; error: string; field?: string };
+export type { ActionResult };
 
 const NAME_MAX = 255;
 const ADDRESS_MAX = 512;
-
-function parseString(value: FormDataEntryValue | null): string {
-  return typeof value === 'string' ? value.trim() : '';
-}
 
 export async function createBranch(formData: FormData): Promise<ActionResult> {
   try {
@@ -171,14 +170,3 @@ export async function setBranchStatus(
     return { ok: false, error: 'Unexpected error.' };
   }
 }
-
-function isRedirect(err: unknown): boolean {
-  return (
-    typeof err === 'object'
-    && err !== null
-    && 'digest' in err
-    && typeof (err as { digest?: unknown }).digest === 'string'
-    && (err as { digest: string }).digest.startsWith('NEXT_REDIRECT')
-  );
-}
-

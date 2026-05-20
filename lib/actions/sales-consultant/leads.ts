@@ -23,6 +23,7 @@ import {
   isRedirect,
   parseString,
 } from '@/lib/actions/shared';
+import { writeAuditLog } from '@/lib/actions/audit-log';
 import type {
   CurriculumType,
   Json,
@@ -142,13 +143,31 @@ export async function createLead(formData: FormData): Promise<ActionResult> {
       interactions: [] as unknown as Json,
       last_interaction_at: new Date().toISOString(),
     };
-    const { error } = await supabase.from('leads').insert(insert);
-    if (error) {
+    const { data: created, error } = await supabase
+      .from('leads')
+      .insert(insert)
+      .select('id')
+      .single();
+    if (error || !created) {
       console.error('[sales-consultant] createLead failed', {
-        code: error.code,
+        code: error?.code,
       });
       return { ok: false, error: 'Could not create lead.' };
     }
+
+    await writeAuditLog({
+      source: 'sales-consultant/createLead',
+      chainId: session.chainId,
+      userId,
+      tableName: 'leads',
+      action: 'INSERT',
+      newData: {
+        lead_id: created.id,
+        prospect_name: name,
+        source: sourceRaw,
+        stage: 'cold',
+      },
+    });
 
     revalidatePath('/sales-consultant/leads');
     revalidatePath('/sales-consultant/dashboard');
@@ -166,7 +185,7 @@ export async function logInteraction(
   formData: FormData,
 ): Promise<ActionResult> {
   try {
-    const { userId } = await requireRole('sales_consultant');
+    const { userId, session } = await requireRole('sales_consultant');
     const leadId = parseString(formData.get('lead_id'));
     const typeRaw = parseString(formData.get('type'));
     const notes = parseString(formData.get('notes'));
@@ -230,6 +249,20 @@ export async function logInteraction(
       return { ok: false, error: 'Could not log interaction.' };
     }
 
+    await writeAuditLog({
+      source: 'sales-consultant/logInteraction',
+      chainId: session.chainId,
+      userId,
+      tableName: 'leads',
+      action: 'UPDATE',
+      newData: {
+        lead_id: leadId,
+        interaction_type: entry.type,
+        interaction_date: entry.date,
+        next_follow_up: entry.next_follow_up,
+      },
+    });
+
     revalidatePath('/sales-consultant/leads');
     revalidatePath(`/sales-consultant/leads/${leadId}`);
     return { ok: true, message: 'Interaction logged.' };
@@ -246,7 +279,7 @@ export async function moveLeadStage(
   formData: FormData,
 ): Promise<ActionResult> {
   try {
-    const { userId } = await requireRole('sales_consultant');
+    const { userId, session } = await requireRole('sales_consultant');
     const leadId = parseString(formData.get('lead_id'));
     const toRaw = parseString(formData.get('to_stage'));
 
@@ -288,6 +321,20 @@ export async function moveLeadStage(
       });
       return { ok: false, error: 'Could not move lead.' };
     }
+
+    // Stage transitions are the load-bearing forensic record for
+    // commission claw-back disputes (see code-review #25). DB triggers
+    // do NOT cover the `leads` table — this is the only audit hop.
+    await writeAuditLog({
+      source: 'sales-consultant/moveLeadStage',
+      chainId: session.chainId,
+      userId,
+      tableName: 'leads',
+      action: 'UPDATE',
+      oldData: { lead_id: leadId, stage: current },
+      newData: { lead_id: leadId, stage: toRaw },
+    });
+
     revalidatePath('/sales-consultant/leads');
     return { ok: true, message: `Moved to ${toRaw.replace('_', ' ')}.` };
   } catch (err) {
